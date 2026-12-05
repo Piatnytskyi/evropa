@@ -1,7 +1,7 @@
 namespace Evropa.Client.Meshes;
 
 using System;
-using Evropa.World.Application.Planets;
+using Evropa.World.Application.Worlds;
 using Godot;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,33 +10,38 @@ public partial class World : MeshInstance3D
 	private Random _random = new Random();
 	private const int SpherePointCount = 5000;
 	private const float SphereRadius = 5f;
-	private const float Jitter = 0f;
+	private const float Jitter = 0.5f;
 
 	public override void _Ready()
 	{
-		var surfaceGenerator = ServiceProviderFactory.ServiceProvider.GetRequiredService<IPlanetSurfaceGenerator>();
-		var faces = surfaceGenerator.Generate(SpherePointCount, Jitter);
+		var world = ServiceProviderFactory.ServiceProvider.GetRequiredService<IWorldBuilder>()
+			.WithGrid(SpherePointCount, Jitter)
+			.Build();
+		var cells = world.Grid;
 
 		var surfaceTool = new SurfaceTool();
 		surfaceTool.Begin(Mesh.PrimitiveType.Triangles);
 
-		foreach (var face in faces)
+		foreach (var cell in cells)
 		{
-			var v1 = face[0];
-			var v2 = face[1];
-			var v3 = face[2];
-			var v4 = face[3];
+			if (cell.Length < 3)
+			{
+				continue;
+			}
 
-			var vertex1 = new Vector3(v1.X, v1.Y, v1.Z) * SphereRadius;
-			var vertex2 = new Vector3(v2.X, v2.Y, v2.Z) * SphereRadius;
-			var vertex3 = new Vector3(v3.X, v3.Y, v3.Z) * SphereRadius;
-			var vertex4 = new Vector3(v4.X, v4.Y, v4.Z) * SphereRadius;
+			var vertices = new Vector3[cell.Length];
+			var faceCenter = Vector3.Zero;
+			for (int i = 0; i < cell.Length; i++)
+			{
+				vertices[i] = new Vector3(cell[i].X, cell[i].Y, cell[i].Z) * SphereRadius;
+				faceCenter += vertices[i];
+			}
+			faceCenter /= cell.Length;
 
-			var faceCenter = (vertex1 + vertex2 + vertex3 + vertex4) * 0.25f;
-			var normal = (vertex2 - vertex1).Cross(vertex3 - vertex1);
+			var normal = (vertices[1] - vertices[0]).Cross(vertices[2] - vertices[0]);
 			if (normal.Dot(faceCenter) > 0)
 			{
-				(vertex2, vertex4) = (vertex4, vertex2);
+				Array.Reverse(vertices);
 			}
 
 			var color = new Color(
@@ -45,31 +50,17 @@ public partial class World : MeshInstance3D
 				(float)_random.NextDouble()
 			);
 
-			// Triangle 1: v1, v2, v3
-			surfaceTool.SetColor(color);
-			surfaceTool.SetUV(new Vector2(0, 0));
-			surfaceTool.AddVertex(vertex1);
+			for (int i = 1; i < vertices.Length - 1; i++)
+			{
+				surfaceTool.SetColor(color);
+				surfaceTool.AddVertex(vertices[0]);
 
-			surfaceTool.SetColor(color);
-			surfaceTool.SetUV(new Vector2(1, 0));
-			surfaceTool.AddVertex(vertex2);
+				surfaceTool.SetColor(color);
+				surfaceTool.AddVertex(vertices[i]);
 
-			surfaceTool.SetColor(color);
-			surfaceTool.SetUV(new Vector2(1, 1));
-			surfaceTool.AddVertex(vertex3);
-
-			// Triangle 2: v1, v3, v4
-			surfaceTool.SetColor(color);
-			surfaceTool.SetUV(new Vector2(0, 0));
-			surfaceTool.AddVertex(vertex1);
-
-			surfaceTool.SetColor(color);
-			surfaceTool.SetUV(new Vector2(1, 1));
-			surfaceTool.AddVertex(vertex3);
-
-			surfaceTool.SetColor(color);
-			surfaceTool.SetUV(new Vector2(0, 1));
-			surfaceTool.AddVertex(vertex4);
+				surfaceTool.SetColor(color);
+				surfaceTool.AddVertex(vertices[i + 1]);
+			}
 		}
 
 		surfaceTool.GenerateNormals();
@@ -78,11 +69,11 @@ public partial class World : MeshInstance3D
 		surfaceTool.Commit(arrayMesh);
 		Mesh = arrayMesh;
 
-        var material = new StandardMaterial3D
-        {
-            VertexColorUseAsAlbedo = true,
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded
-        };
-        arrayMesh.SurfaceSetMaterial(0, material);
+		var material = new StandardMaterial3D
+		{
+			VertexColorUseAsAlbedo = true,
+			ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded
+		};
+		arrayMesh.SurfaceSetMaterial(0, material);
 	}
 }

@@ -7,7 +7,7 @@ using System.Numerics;
 // See Red Blob Games: "Alternatives to Voronoi diagrams" and
 // "Delaunay+Voronoi on a sphere".
 
-public class PseudoVoronoiDiagramCalculator : IVoronoiDiagramCalculator
+public class PseudoVoronoiCalculator : IVoronoiCalculator
 {
     private readonly record struct Incident(int Triangle, int SpokeA, int SpokeB);
 

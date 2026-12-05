@@ -15,7 +15,7 @@ src/
   Evropa.Client/                   Godot project (presentation + composition root)
   Evropa.Mathematics/              pure algorithms shared by every context
   Evropa.World.Domain/             world model (grids, cells, ...)
-  Evropa.World.Application/        world use cases (e.g. Planets/PlanetSurfaceGenerator)
+  Evropa.World.Application/        world use cases (e.g. Worlds/WorldBuilder)
 tests/
   Evropa.Mathematics.UnitTests/
   Evropa.World.UnitTests/

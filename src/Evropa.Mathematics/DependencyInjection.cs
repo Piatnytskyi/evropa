@@ -28,7 +28,7 @@ public static class DependencyInjection
         services.AddTransient(typeof(ISampler<,>), typeof(Sampler<,>));
         services.AddTransient<ITriangulator, DelaunayTriangulator>();
         services.AddTransient<IQuadConverter, QuadConverter>();
-        services.AddTransient<IVoronoiDiagramCalculator, PseudoVoronoiDiagramCalculator>();
+        services.AddTransient<IVoronoiCalculator, PseudoVoronoiCalculator>();
         services.AddTransient<IStereographicProjector, StereographicProjector>();
         services.AddTransient<IFaceSmoother, LaplacianSmoother>();
 
