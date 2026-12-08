@@ -1,12 +1,13 @@
-namespace Evropa.Mathematics.Sampling;
+namespace Evropa.Mathematics.Sampling.Strategies;
 
 using System;
 using System.Numerics;
+using Evropa.Mathematics.Sampling.Surfaces;
 using MathNet.Numerics.Random;
 
 // Based on "Fast Poisson Disk Sampling in Arbitrary Dimensions" and implementations from Red Blob Games.
 // Algorithm from http://web.archive.org/web/20120421191837/http://www.cgafaq.info/wiki/Evenly_distributed_points_on_sphere
-public class FibonacciSphereSamplingStrategy : ISamplingStrategy<(int Count, float Jitter), Vector3>
+public class FibonacciSphereSamplingStrategy : ISurfaceSamplingStrategy<SphereSamplingSurface>
 {
     private readonly RandomSource _randomSource;
 
@@ -18,16 +19,20 @@ public class FibonacciSphereSamplingStrategy : ISamplingStrategy<(int Count, flo
         _randomSource = randomSource ?? throw new ArgumentNullException(nameof(randomSource));
     }
 
-    public Vector3[] Sample((int Count, float Jitter) param) => Sample(param.Count, param.Jitter);
-
-    public Vector3[] Sample(int count, float jitter = 0f)
+    public Vector3[] Sample(SurfaceSamplingParameters<SphereSamplingSurface> param)
     {
-        var latLongPoints = SampleLatLong(count, jitter);
+        var surface = param.Surface;
+        var count = param.Count;
+        if (count <= 0)
+            return Array.Empty<Vector3>();
+
+        var latLongPoints = SampleLatLong(count, param.Jitter);
         var result = new Vector3[count];
 
         for (int i = 0; i < latLongPoints.Length; i++)
         {
-            result[i] = LatLongToCartesian(latLongPoints[i].X, latLongPoints[i].Y);
+            var unitPoint = LatLongToCartesian(latLongPoints[i].X, latLongPoints[i].Y);
+            result[i] = surface.Center + surface.Radius * unitPoint;
         }
 
         return result;

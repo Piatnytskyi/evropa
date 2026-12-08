@@ -2,13 +2,15 @@ namespace Evropa.Mathematics.Projection;
 
 using System;
 using System.Numerics;
+using Evropa.Mathematics.Sampling.Surfaces;
 
 // See: https://en.wikipedia.org/wiki/Stereographic_projection
 public class StereographicProjector : IStereographicProjector
 {
-    public Vector2 ProjectToPlane(Vector3 spherePoint)
+    public Vector2 ProjectToPlane(Vector3 spherePoint, SphereSamplingSurface surface)
     {
-        float denominator = 1f + spherePoint.Z;
+        var q = (spherePoint - surface.Center) / surface.Radius;    
+        float denominator = 1f + q.Z;
 
         if (Math.Abs(denominator) < float.Epsilon)
         {
@@ -16,22 +18,22 @@ public class StereographicProjector : IStereographicProjector
         }
 
         return new Vector2(
-            spherePoint.X / denominator,
-            spherePoint.Y / denominator
+            q.X / denominator,
+            q.Y / denominator
         );
     }
 
-    public Vector2[] ProjectToPlane(Vector3[] spherePoints)
+    public Vector2[] ProjectToPlane(Vector3[] spherePoints, SphereSamplingSurface surface)
     {
         var result = new Vector2[spherePoints.Length];
         for (int i = 0; i < spherePoints.Length; i++)
         {
-            result[i] = ProjectToPlane(spherePoints[i]);
+            result[i] = ProjectToPlane(spherePoints[i], surface);
         }
         return result;
     }
 
-    public Vector3 ProjectToSphere(Vector2 planePoint)
+    public Vector3 ProjectToSphere(Vector2 planePoint, SphereSamplingSurface surface)
     {
         float x = planePoint.X;
         float y = planePoint.Y;
@@ -39,24 +41,26 @@ public class StereographicProjector : IStereographicProjector
 
         if (float.IsInfinity(rSquared) || float.IsNaN(rSquared))
         {
-            return new Vector3(0f, 0f, -1f);
+            return surface.Center + new Vector3(0f, 0f, -surface.Radius);
         }
 
         float denominator = 1f + rSquared;
 
-        return new Vector3(
+        var unit = new Vector3(
             2f * x / denominator,
             2f * y / denominator,
             (1f - rSquared) / denominator
         );
+
+        return surface.Center + surface.Radius * unit;
     }
 
-    public Vector3[] ProjectToSphere(Vector2[] planePoints)
+    public Vector3[] ProjectToSphere(Vector2[] planePoints, SphereSamplingSurface surface)
     {
         var result = new Vector3[planePoints.Length];
         for (int i = 0; i < planePoints.Length; i++)
         {
-            result[i] = ProjectToSphere(planePoints[i]);
+            result[i] = ProjectToSphere(planePoints[i], surface);
         }
         return result;
     }

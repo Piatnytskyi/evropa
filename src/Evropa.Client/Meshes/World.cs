@@ -1,6 +1,7 @@
 namespace Evropa.Client.Meshes;
 
 using System;
+using Evropa.Mathematics.Sampling.Surfaces;
 using Evropa.World.Application.Worlds;
 using Godot;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,8 +15,9 @@ public partial class World : MeshInstance3D
 
 	public override void _Ready()
 	{
+		var surface = new SphereSamplingSurface(System.Numerics.Vector3.Zero, SphereRadius);
 		var world = ServiceProviderFactory.ServiceProvider.GetRequiredService<IWorldBuilder>()
-			.WithGrid(SpherePointCount, Jitter)
+			.WithGrid(surface, SpherePointCount, Jitter)
 			.Build();
 		var cells = world.Grid;
 
@@ -33,7 +35,7 @@ public partial class World : MeshInstance3D
 			var faceCenter = Vector3.Zero;
 			for (int i = 0; i < cell.Length; i++)
 			{
-				vertices[i] = new Vector3(cell[i].X, cell[i].Y, cell[i].Z) * SphereRadius;
+				vertices[i] = new Vector3(cell[i].X, cell[i].Y, cell[i].Z);
 				faceCenter += vertices[i];
 			}
 			faceCenter /= cell.Length;

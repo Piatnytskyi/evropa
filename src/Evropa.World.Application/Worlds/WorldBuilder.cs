@@ -4,13 +4,14 @@ using System;
 using System.Numerics;
 using Evropa.Mathematics.Projection;
 using Evropa.Mathematics.Sampling;
+using Evropa.Mathematics.Sampling.Surfaces;
 using Evropa.Mathematics.Tessellation;
 using Evropa.Mathematics.Triangulation;
 using Evropa.World.Domain.Worlds;
 
 public class WorldBuilder : IWorldBuilder
 {
-    private readonly ISampler<(int Count, float Jitter), Vector3> _sphereSampler;
+    private readonly ISurfaceSampler<SphereSamplingSurface> _sphereSampler;
     private readonly IStereographicProjector _projector;
     private readonly ITriangulator _triangulator;
     private readonly IVoronoiCalculator _voronoiCalculator;
@@ -18,7 +19,7 @@ public class WorldBuilder : IWorldBuilder
     private Vector3[][]? _grid;
 
     public WorldBuilder(
-        ISampler<(int Count, float Jitter), Vector3> sphereSampler,
+        ISurfaceSampler<SphereSamplingSurface> sphereSampler,
         IStereographicProjector projector,
         ITriangulator triangulator,
         IVoronoiCalculator voronoiCalculator)
@@ -29,9 +30,9 @@ public class WorldBuilder : IWorldBuilder
         _voronoiCalculator = voronoiCalculator ?? throw new ArgumentNullException(nameof(voronoiCalculator));
     }
 
-    public IWorldBuilder WithGrid(int pointCount, float jitter)
+    public IWorldBuilder WithGrid(SphereSamplingSurface surface, int pointCount, float jitter = 0f)
     {
-        _grid = BuildGrid(pointCount, jitter);
+        _grid = BuildGrid(surface, pointCount, jitter);
         return this;
     }
 
@@ -39,25 +40,22 @@ public class WorldBuilder : IWorldBuilder
     {
         if (_grid is null)
         {
-            throw new InvalidOperationException("Grid must be configured before building a world.");
+            throw new InvalidOperationException(nameof(_grid));
         }
 
         return new World(_grid);
     }
 
-    private Vector3[][] BuildGrid(int pointCount, float jitter)
+    private Vector3[][] BuildGrid(SphereSamplingSurface surface, int pointCount, float jitter)
     {
-        var spherePoints = _sphereSampler.Sample((pointCount, jitter));
-        var planePoints = _projector.ProjectToPlane(spherePoints);
+        var spherePoints = _sphereSampler.Sample(
+            new SurfaceSamplingParameters<SphereSamplingSurface>(surface, pointCount, jitter));
+        var planePoints = _projector.ProjectToPlane(spherePoints, surface);
 
         var triangles = _triangulator.Triangulate(planePoints);
         var planeCells = _voronoiCalculator.Calculate(triangles);
 
-        var sphereCells = new Vector3[planeCells.Length][];
-        for (int i = 0; i < planeCells.Length; i++)
-        {
-            sphereCells[i] = _projector.ProjectToSphere(planeCells[i]);
-        }
+        var sphereCells = planeCells.Select(cell => _projector.ProjectToSphere(cell, surface)).ToArray();
 
         return sphereCells;
     }
